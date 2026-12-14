@@ -54,7 +54,13 @@ module.exports=async(req,res)=>{
       }
       return {count:ids.size,unknown:undated.size};
     }
-    res.status(200).json({receber,pagar,matched,samara:count(samara,1189),henrique:count(henrique,1),updated:new Date().toISOString()});
+    const pipMonth=String(req.query.pip||month);
+    if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(pipMonth))return res.status(400).json({error:'Competência PIP inválida'});
+    const pipRows=await sheet('1DR_qnktKDWBX8FgqT9ruk-o3M_ZalfGoCOCYOJdHdiU','PIP!A2:E1000','PIP');
+    const [py,pm]=pipMonth.split('-');
+    const pr=pipRows.find(row=>[pm+'/'+py,pipMonth].includes(String(row[0]||'').trim()))||[];
+    const pip={tip:pr[1]??'',tep:pr[2]??'',tap:pr[3]??'',general:pr[4]??''};
+    res.status(200).json({pip,receber,pagar,matched,samara:count(samara,1189),henrique:count(henrique,1),updated:new Date().toISOString()});
   }catch(error){
     console.error('Integração Dashboard:',stage,error.message);
     res.status(502).json({error:'Falha na leitura de '+stage});
